@@ -1,0 +1,51 @@
+name: Publish Release
+
+on:
+  push:
+    tags:
+      - 'v*'  # 匹配 v 开头的标签，如 v1.0.0
+      # 或者使用 '*' 匹配所有标签
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout
+        uses: http://MonBianG.lan:3000/action/checkout@v4
+      
+      - name: Setup .NET
+        uses: http://MonBianG.lan:3000/action/setup-dotnet@v4.3.0
+        with:
+          dotnet-version: 8.0.x
+      
+      - name: Restore dependencies
+        run: dotnet restore
+        # 直接加代理得了
+        env:
+          http_proxy: "http://172.17.0.1:7890"
+          https_proxy: "http://172.17.0.1:7890"
+          no_proxy: "localhost,127.0.0.1,*.lan"
+      
+      - name: Build
+        run: dotnet build --no-restore --configuration Release
+      
+      # 使用 Gitea Release Action 创建 Release
+      - name: Create Release
+        uses: http://MonBianG.lan:3000/action/gitea-release-action@main
+        with:
+          # 使用推送的标签名作为版本号
+          tag: ${{ github.ref_name }}
+          # 自动从标签名生成 Release 标题
+          name: Release ${{ github.ref_name }}
+          # 使用提交信息或自定义发布说明
+          body: |
+            ## Changes in ${{ github.ref_name }}
+            
+            Auto-generated release for tag ${{ github.ref_name }}.
+          # 上传构建产物
+          files: |
+            ./bin/Release/net35/stick.plugins.*.dll
+          # 是否为预发布版本（如果是 alpha/beta/rc 标签）
+          prerelease: ${{ contains(github.ref_name, 'alpha') || contains(github.ref_name, 'beta') || contains(github.ref_name, 'rc') }}
+
