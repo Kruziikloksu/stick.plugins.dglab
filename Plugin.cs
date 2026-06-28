@@ -54,6 +54,7 @@ namespace StickPluginsDgLab
         private ConfigEntry<float> intensityScaleConfig;
         private ConfigEntry<int> maxStrengthConfig;
         private ConfigEntry<bool> clearBeforePulseConfig;
+        private ConfigEntry<bool> randomDeathPresetConfig;
         private ConfigEntry<float> damageCoeffConfig;
         private ConfigEntry<float> deathCoeffConfig;
         private ConfigEntry<float> attackCoeffConfig;
@@ -88,6 +89,7 @@ namespace StickPluginsDgLab
             this.intensityScaleConfig = Config.Bind("Safety", "IntensityScale", 1.0f, "Multiplies generated pulse strength only.");
             this.maxStrengthConfig = Config.Bind("Safety", "MaxStrength", 50, "APP A/B channel strength target. Pulse wave strength stays in the protocol's 0-100 range.");
             this.clearBeforePulseConfig = Config.Bind("Safety", "ClearBeforePulse", false, "Send clear to the target channel immediately before each pulse.");
+            this.randomDeathPresetConfig = Config.Bind("Events", "RandomDeathPreset", true, "Randomly choose one built-in preset or the original death wave for death events.");
             this.damageCoeffConfig = Config.Bind("Events", "DamageCoeff", 1.0f, "Damage pulse coefficient. 0 disables the event, 1 is full strength.");
             this.deathCoeffConfig = Config.Bind("Events", "DeathCoeff", 1.0f, "Death pulse coefficient. 0 disables the event, 1 is full strength.");
             this.attackCoeffConfig = Config.Bind("Events", "MeleeAttackCoeff", 0.09580839f, "Melee attack pulse coefficient. 0 disables the event, 1 is full strength.");
@@ -182,6 +184,12 @@ namespace StickPluginsDgLab
             }
             DrawCoeff("Damage", this.damageCoeffConfig);
             DrawCoeff("Death", this.deathCoeffConfig);
+            bool randomDeathPreset = GUILayout.Toggle(this.randomDeathPresetConfig.Value, "Random death preset");
+            if (randomDeathPreset != this.randomDeathPresetConfig.Value)
+            {
+                this.randomDeathPresetConfig.Value = randomDeathPreset;
+                Config.Save();
+            }
             DrawCoeff("Melee attack", this.attackCoeffConfig);
             DrawCoeff("Shoot", this.shootCoeffConfig);
             DrawCoeff("Jump", this.jumpCoeffConfig);
@@ -306,6 +314,13 @@ namespace StickPluginsDgLab
                 return;
             }
             int strength = ScaleStrength(100f * this.deathCoeffConfig.Value);
+            if (this.randomDeathPresetConfig.Value)
+            {
+                int firstPresetIndex = UnityEngine.Random.Range(0, DeathPresetWaves.Length);
+                int secondPresetIndex = UnityEngine.Random.Range(0, DeathPresetWaves.Length);
+                SendPriorityPresetPairBoth(DeathPresetWaves[firstPresetIndex], DeathPresetWaves[secondPresetIndex], "death preset");
+                return;
+            }
             SendPriorityPulseBoth(WaveDeath(strength), "death");
         }
 
@@ -516,6 +531,39 @@ namespace StickPluginsDgLab
                 PostJsonSync(baseUrl + "/dungeon_lab_clear_message", "{\"channel\":2}", "priority clear B " + label);
                 PostJsonSync(baseUrl + "/dungeon_lab_pulse_message", "{\"channel\":1,\"pulse\":\"" + escapedPulse + "\"}", label + " A");
                 PostJsonSync(baseUrl + "/dungeon_lab_pulse_message", "{\"channel\":2,\"pulse\":\"" + escapedPulse + "\"}", label + " B");
+            });
+        }
+
+        private void SendPriorityPresetBoth(string preset, string label)
+        {
+            string escapedPreset = preset.Replace("\\", "\\\\").Replace("\"", "\\\"");
+            string baseUrl = this.BaseUrl;
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                SendStrengthIfNeededSync(baseUrl, 1, "priority pre-strength A " + label);
+                SendStrengthIfNeededSync(baseUrl, 2, "priority pre-strength B " + label);
+                PostJsonSync(baseUrl + "/dungeon_lab_clear_message", "{\"channel\":1}", "priority clear A " + label);
+                PostJsonSync(baseUrl + "/dungeon_lab_clear_message", "{\"channel\":2}", "priority clear B " + label);
+                PostJsonSync(baseUrl + "/dungeon_lab_preset_pulse_message", "{\"channel\":1,\"preset\":\"" + escapedPreset + "\"}", label + " A");
+                PostJsonSync(baseUrl + "/dungeon_lab_preset_pulse_message", "{\"channel\":2,\"preset\":\"" + escapedPreset + "\"}", label + " B");
+            });
+        }
+
+        private void SendPriorityPresetPairBoth(string firstPreset, string secondPreset, string label)
+        {
+            string first = firstPreset.Replace("\\", "\\\\").Replace("\"", "\\\"");
+            string second = secondPreset.Replace("\\", "\\\\").Replace("\"", "\\\"");
+            string baseUrl = this.BaseUrl;
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                SendStrengthIfNeededSync(baseUrl, 1, "priority pre-strength A " + label);
+                SendStrengthIfNeededSync(baseUrl, 2, "priority pre-strength B " + label);
+                PostJsonSync(baseUrl + "/dungeon_lab_clear_message", "{\"channel\":1}", "priority clear A " + label);
+                PostJsonSync(baseUrl + "/dungeon_lab_clear_message", "{\"channel\":2}", "priority clear B " + label);
+                PostJsonSync(baseUrl + "/dungeon_lab_preset_pulse_message", "{\"channel\":1,\"preset\":\"" + first + "\"}", label + " 1 A");
+                PostJsonSync(baseUrl + "/dungeon_lab_preset_pulse_message", "{\"channel\":2,\"preset\":\"" + first + "\"}", label + " 1 B");
+                PostJsonSync(baseUrl + "/dungeon_lab_preset_pulse_message", "{\"channel\":1,\"preset\":\"" + second + "\"}", label + " 2 A");
+                PostJsonSync(baseUrl + "/dungeon_lab_preset_pulse_message", "{\"channel\":2,\"preset\":\"" + second + "\"}", label + " 2 B");
             });
         }
 
@@ -989,6 +1037,26 @@ namespace StickPluginsDgLab
         {
             return value >= 0 ? value.ToString() : "?";
         }
+
+        private static readonly string[] DeathPresetWaves =
+        {
+            @"Dungeonlab+pulse:35,1,8=0,20,0,1,1/0.00-1,20.00-0,40.00-0,60.00-0,80.00-0,100.00-1,100.00-1,100.00-1",
+            @"Dungeonlab+pulse:5,1,8=0,32,19,2,1/0.00-1,16.65-0,33.30-0,50.00-0,66.65-0,83.30-0,100.00-1,92.00-0,84.00-0,76.00-0,68.00-1",
+            @"Dungeonlab+pulse:0,1,8=0,34,19,1,1/100.00-1,0.00-1,100.00-1,66.65-0,33.30-0,0.00-1,0.00-0,0.00-1",
+            @"Dungeonlab+pulse:5,1,8=0,20,19,1,1/0.00-1,28.55-1,0.00-1,52.50-1,0.00-1,73.40-1,0.00-1,87.25-1,0.00-1,100.00-1,0.00-1",
+            @"Dungeonlab+pulse:5,1,8=0,20,19,1,1/0.00-1,28.55-1,0.00-1,52.50-1,0.00-1,73.40-1,0.00-1,87.25-1,0.00-1,100.00-1,0.00-1",
+            @"Dungeonlab+pulse:5,1,16=65,20,5,1,1/100.00-1,100.00-1+section+0,20,19,1,1/0.00-1,0.00-0,0.00-0,0.00-0,0.00-1,75.00-1,83.30-0,91.65-0,100.00-1,0.00-1,0.00-0,0.00-0,0.00-0,0.00-1",
+            @"Dungeonlab+pulse:0,1,16=52,16,0,2,1/100.00-1,100.00-0,100.00-0,100.00-0,100.00-0,100.00-0,100.00-0,100.00-0,100.00-0,100.00-0,100.00-1+section+0,20,0,1,1/100.00-1,100.00-0,100.00-0,100.00-0,100.00-0,100.00-0,100.00-0,100.00-0,100.00-0,100.00-1",
+            @"Dungeonlab+pulse:5,1,8=0,20,19,1,1/0.00-1,20.00-0,40.00-0,60.00-0,80.00-0,100.00-1,0.00-1,25.00-0,50.00-0,75.00-0,100.00-1,0.00-1,33.30-0,66.65-0,100.00-1,0.00-1,50.00-0,100.00-1,0.00-1,100.00-1,0.00-1,100.00-1,0.00-1,100.00-1,0.00-1,100.00-1",
+            @"Dungeonlab+pulse:0,1,8=0,38,24,2,1/100.00-1,100.00-0,100.00-1,0.00-1",
+            @"Dungeonlab+pulse:20,1,16=0,30,44,2,1/0.00-1,33.30-0,66.65-0,100.00-1",
+            @"Dungeonlab+pulse:5,1,16=0,60,51,4,1/0.00-1,50.00-0,100.00-1,73.35-1",
+            @"Dungeonlab+pulse:25,1,8=4,0,38,1,1/33.50-1,66.75-0,100.00-1+section+44,54,34,1,1/100.00-1,100.00-1",
+            @"Dungeonlab+pulse:15,1,8=14,20,40,1,1/100.00-1,100.00-0,100.00-1,0.00-1,0.00-0,0.00-0,0.00-1+section+65,20,39,1,1/100.00-1,100.00-0,100.00-0,100.00-1",
+            @"Dungeonlab+pulse:0,1,8=78,64,19,1,1/100.00-1,100.00-0,100.00-0,100.00-1+section+0,20,19,3,1/0.00-1,33.30-0,66.65-0,100.00-1",
+            @"Dungeonlab+pulse:5,1,8=0,20,35,3,1/0.00-1,25.00-0,50.00-0,75.00-0,100.00-1,100.00-1,100.00-1,0.00-1,0.00-0,0.00-1+section+0,20,21,1,1/0.00-1,100.00-1",
+            @"Dungeonlab+pulse:18,1,8=27,7,32,3,1/0.00-1,11.10-0,22.20-0,33.30-0,44.40-0,55.50-0,66.60-0,77.70-0,88.80-0,100.00-1+section+0,20,39,2,1/0.00-1,100.00-1",
+        };
 
         private static string WaveBurst(int s, int f, int hits, int gap)
         {
