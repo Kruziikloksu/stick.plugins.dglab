@@ -46,6 +46,7 @@ jobs:
           # 上传构建产物
           files: |
             ./bin/Release/net35/stick.plugins.*.dll
+            ./deps/dg-lab-server/simple-custom-dg-lab-server.exe
+            ./deps/dg-lab-server/config.toml
           # 是否为预发布版本（如果是 alpha/beta/rc 标签）
           prerelease: ${{ contains(github.ref_name, 'alpha') || contains(github.ref_name, 'beta') || contains(github.ref_name, 'rc') }}
-
