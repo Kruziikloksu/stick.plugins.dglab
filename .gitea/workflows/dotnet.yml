@@ -9,16 +9,16 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    
+
     steps:
       - name: Checkout
         uses: http://MonBianG.lan:3000/action/checkout@v4
-      
+
       - name: Setup .NET
         uses: http://MonBianG.lan:3000/action/setup-dotnet@v4.3.0
         with:
           dotnet-version: 8.0.x
-      
+
       - name: Restore dependencies
         run: dotnet restore
         # 直接加代理得了
@@ -26,12 +26,25 @@ jobs:
           http_proxy: "http://172.17.0.1:7890"
           https_proxy: "http://172.17.0.1:7890"
           no_proxy: "localhost,127.0.0.1,*.lan"
-      
+
       - name: Build
         run: dotnet build --no-restore --configuration Release
-      
-      # 使用 Gitea Release Action 创建 Release
+
+      # A release published via API can create its own tag. Preserve its tested binaries and notes.
+      - name: Check for an existing release
+        id: release
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          code=$(curl -sS -o /dev/null -w '%{http_code}' "$GITHUB_SERVER_URL/api/v1/repos/$GITHUB_REPOSITORY/releases/tags/$TAG")
+          case "$code" in
+            200) echo "create=false" >> "$GITHUB_OUTPUT" ;;
+            404) echo "create=true" >> "$GITHUB_OUTPUT" ;;
+            *) exit 1 ;;
+          esac
+
       - name: Create Release
+        if: steps.release.outputs.create == 'true'
         uses: http://MonBianG.lan:3000/action/gitea-release-action@main
         with:
           # 使用推送的标签名作为版本号
@@ -41,12 +54,11 @@ jobs:
           # 使用提交信息或自定义发布说明
           body: |
             ## Changes in ${{ github.ref_name }}
-            
-            Auto-generated release for tag ${{ github.ref_name }}.
+
+            下载 stick.plugins.dglab.dll，放入 BepInEx/plugins。
+            许可、商用与对应源码见仓库 LICENSING.md。
           # 上传构建产物
           files: |
             ./bin/Release/net35/stick.plugins.*.dll
-            ./deps/dg-lab-server/simple-custom-dg-lab-server.exe
-            ./deps/dg-lab-server/config.toml
           # 是否为预发布版本（如果是 alpha/beta/rc 标签）
           prerelease: ${{ contains(github.ref_name, 'alpha') || contains(github.ref_name, 'beta') || contains(github.ref_name, 'rc') }}

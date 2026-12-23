@@ -4,7 +4,7 @@
     <TargetFramework>net35</TargetFramework>
     <AssemblyName>stick.plugins.dglab</AssemblyName>
     <Product>Stick Fight DG-LAB</Product>
-    <Version>0.1.0</Version>
+    <Version>0.2.4</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <LangVersion>7.3</LangVersion>
     <Authors>Kruziikloksu</Authors>
@@ -48,8 +48,20 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="deps/dg-lab-server/simple-custom-dg-lab-server.exe" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="deps/dg-lab-server/config.toml" CopyToOutputDirectory="PreserveNewest" />
+    <PackageReference Include="QRCoder" Version="1.6.0" GeneratePathProperty="true" PrivateAssets="all" ExcludeAssets="runtime" />
+    <!-- Unity's old Mono omits INotifyPropertyChanging required by the net35 build. -->
+    <Reference Include="StickDg.Json" HintPath="deps/json/StickDg.Json.dll" Private="false" />
+    <EmbeddedResource Include="deps/json/StickDg.Json.dll" LogicalName="StickDg.Json.dll" />
+    <EmbeddedResource Include="$(PkgQRCoder)/lib/net35/QRCoder.dll" LogicalName="QRCoder.dll" />
+    <EmbeddedResource Include="deps/dg-lab-server/simple-custom-dg-lab-server.exe" LogicalName="relay.exe" />
+    <EmbeddedResource Include="deps/dg-lab-server/official.exe.gz" LogicalName="official.exe.gz" />
+    <EmbeddedResource Include="deps/dg-lab-server/official.sha256" LogicalName="official.sha256" />
+    <EmbeddedResource Include="official/BUN-LICENSE.md" LogicalName="BUN-LICENSE.md" />
+    <EmbeddedResource Include="official/upstream/LICENSE" LogicalName="official.LICENSE" />
+    <EmbeddedResource Include="deps/dg-lab-server/config.toml" LogicalName="config.toml" />
+    <Compile Remove="tests/**/*.cs;deps/**/*.cs" />
+    <EmbeddedResource Include="deps/dg-lab-server/index.html" LogicalName="wave-editor.html" />
+    <EmbeddedResource Include="deps/dg-lab-server/defaults.json" LogicalName="wave-defaults.json" />
+    <EmbeddedResource Include="THIRD_PARTY_NOTICES.txt" LogicalName="THIRD_PARTY_NOTICES.txt" />
   </ItemGroup>
-
 </Project>

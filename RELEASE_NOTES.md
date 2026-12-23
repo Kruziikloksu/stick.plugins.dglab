@@ -1,0 +1,13 @@
+# Stick Fight DG-LAB v0.2.4
+
+[下载 Windows x64 发布包](https://git.monblog.top/Stick_Mods/stick.plugins.dglab/releases/tag/v0.2.4) · [对应源码](https://git.monblog.top/Stick_Mods/stick.plugins.dglab/src/tag/v0.2.4) · [使用与构建说明](https://git.monblog.top/Stick_Mods/stick.plugins.dglab/src/tag/v0.2.4/README.md)
+
+1. 关闭游戏，直接将 stick.plugins.dglab.dll 放到 StickFightTheGame/BepInEx/plugins/，保留一个版本即可。需要 BepInEx 5。
+2. F10 打开面板，默认 Official / V4，TCP 24800。核对设备、通道和 App 上限后手动启用。F9 停止并请求清除和归零。
+3. 自包含 DLL 已带官方 SDK、Bun 中转和自研中转，支持原生 C# 直连与外部服务。退出游戏时清理插件创建的中转进程。
+
+本版支持独立配置各事件的 A/B 通道、游戏内热加载波形和 64 个 SDK 预设。回执按通道队列计算等待时间，静音、超时或队满不会自动关闭开关。短暂通信异常后只向原绑定发送新事件，换绑需要确认。
+
+DLL 的 SHA-256 为 `098ED793819E1FE518AB64339106269661B1256C2D4D952421111E11C70ADDB2`。
+
+插件自有代码使用 AGPL-3.0，内置中转服务及 SDK 使用 GPL-3.0。请先阅读[商用、源码及设备安全说明](https://git.monblog.top/Stick_Mods/stick.plugins.dglab/src/tag/v0.2.4/LICENSING.md)。第三方项目，已通过游戏 Mono 和模拟 App 测试，未进行实机验证。
