@@ -85,6 +85,16 @@ Windows 上使用 64 位 Python 并安装 websockets 后，可以运行 `./tests
 
 同步只快进分支、添加标签并复制已发布的版本和附件，不会删除 GitHub 独有的分支或标签。若出现分叉、移动已有标签或修改工作流，请由维护者核对两边的提交后推送。
 
+有两边写权限的维护者还可以在新克隆的 Gitea 仓库中配置即时双推。先用 `git remote -v` 确认 `origin` 指向 Gitea，且尚未单独配置推送地址。以下命令只需在每个工作副本执行一次。
+
+```sh
+git remote set-url --add --push origin ssh://git@git.monblog.top:2222/Stick_Mods/stick.plugins.dglab.git
+git remote set-url --add --push origin git@github.com:Kruziikloksu/stick.plugins.dglab.git
+git remote get-url --push --all origin
+```
+
+之后执行 `git push origin main` 会依次推送到两边。两次推送独立执行，若其中一次失败，请核对两个远端的状态。发布附件仍由同步任务复制。
+
 ## 许可与商业使用
 
 插件自有代码采用 [AGPL-3.0](LICENSE)，内置中转、SDK 与 SDK 波形采用 [GPL-3.0](official/upstream/LICENSE)。按各组件许可可用于免费或收费产品。发布或提供网络服务前，请查阅[各组件对应源码、商用条件、隐私和设备安全须知](LICENSING.md)和 [DG-LAB 官方说明](https://github.com/dungeonlab-open/.github/blob/main/DG-LAB_LICENSE_CN.md)。其他来源与许可见 [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)、[官方组件说明](official/README.md)。
