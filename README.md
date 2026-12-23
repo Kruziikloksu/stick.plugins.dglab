@@ -1,6 +1,6 @@
 # Stick Fight DG-LAB 0.2.4
 
-[下载 v0.2.4 单 DLL](https://git.monblog.top/Stick_Mods/stick.plugins.dglab/releases/tag/v0.2.4) · [更新说明](RELEASE_NOTES.md) · [许可、商用与安全](LICENSING.md) · [配套服务](https://github.com/Kruziikloksu/simple-custom-dg-lab-server/releases/tag/v2.0.0)
+[Gitea 下载](https://git.monblog.top/Stick_Mods/stick.plugins.dglab/releases/latest) · [GitHub 下载](https://github.com/Kruziikloksu/stick.plugins.dglab/releases/latest) · [更新说明](RELEASE_NOTES.md) · [许可、商用与安全](LICENSING.md) · [配套服务](https://github.com/Kruziikloksu/simple-custom-dg-lab-server/releases/tag/v2.0.0)
 
 > Windows x64 · BepInEx 5 · F10 设置 · F9 停止并请求归零。官方模式、原生直连和内置自研服务均无需另行下载 EXE。旧配置继续生效，升级后请核对协议、端口和通道。
 
@@ -78,6 +78,12 @@ Windows 下安装 Python 3.11+ 和 websockets 15+ 后运行 `python tests/smoke.
 Windows 上使用 64 位 Python 并安装 websockets 后，可以运行 `./tests/mono.ps1 -GameDir '游戏根目录'`，用游戏的 mono.dll、Managed 和 BepInEx/core 真实程序集测试类型加载、二维码、编辑器、游戏挂钩及连接。测试从构建目录读取插件，使用独立临时配置。
 
 这些测试没有启动游戏，不验证实际设备或 Unity 渲染。
+
+## 仓库同步
+
+[Gitea](https://git.monblog.top/Stick_Mods/stick.plugins.dglab) 为主仓库，[GitHub](https://github.com/Kruziikloksu/stick.plugins.dglab) 提供代码和发布镜像。请在主仓库提交变更和发布版本。GitHub Actions 每半小时检查一次，也可[手动运行同步](https://github.com/Kruziikloksu/stick.plugins.dglab/actions/workflows/sync-gitea.yml)。
+
+同步只快进分支、添加标签并复制已发布的版本和附件，不会删除 GitHub 独有的分支或标签。若出现分叉、移动已有标签或修改工作流，请由维护者核对两边的提交后推送。
 
 ## 许可与商业使用
 

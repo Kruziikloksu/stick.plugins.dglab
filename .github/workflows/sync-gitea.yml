@@ -1,0 +1,31 @@
+name: Sync from Gitea
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "13,43 * * * *"
+  push:
+    branches: [main]
+
+concurrency:
+  group: sync-gitea
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    if: github.repository == 'Kruziikloksu/stick.plugins.dglab' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: .github
+      - name: Fast-forward branches and add tags
+        run: python3 .github/sync_refs.py
+      - name: Copy published releases and verify uploaded assets
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 .github/sync_releases.py
