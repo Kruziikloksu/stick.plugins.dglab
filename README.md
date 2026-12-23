@@ -32,12 +32,18 @@ F10 面板按连接、事件、测试与记录分为三个页签，支持中英�
 
 ## 波形工作台
 
+插件通过 [wave-projects.json](wave-projects.json) 为通用工作台注册 Stick Fight 项目，提供 12 个模板、10 个事件以及对应的编辑参数。插件内的本地编辑器与 Bundled 中转都读取这一份配置，保留原有 `game-*` 模板 ID 与事件绑定。配置与用户的编辑记录分开，恢复模板不会改动项目配置。
+
+若希望独立服务也加载本项目，请把该配置放在服务波形文件旁，或将 `DGLAB_WAVE_PROJECTS` 设置为该文件的绝对路径。如需沿用同一波形库，再通过 `DGLAB_WAVE_FILE` 指定波形文件。独立服务默认只提供 64 个设备预设。
+
 1. 打开 **F10 → 事件与倍率 → 打开波形工作台**。插件按需在回环地址开一个临时端口，用系统浏览器打开编辑器。所有连接模式均可用。无需先启动连接或另行安装服务。关闭游戏后该页面失效，请勿分享含临时凭据的地址。
 2. 可新建波形，修改 64 个官方波形和 12 个游戏模板，或导入官方 SDK 波形、旧版 `Dungeonlab+pulse:` 文本、十六进制帧数组和工作台 JSON。可视化预览不会发送设备指令。拖动锚点或输入参数，右键释放锚点。默认导出 [dglab-kit 的 Pulse 对象](https://github.com/dungeonlab-open/dglab-kit/blob/main/README_CN.md)，含 label.cn、label.en 和 raw，支持重新导入。切换为工作台项目还能保留小节与锚点，也可以只导出帧数组。
 3. 选择 A+B、仅 A 或仅 B，再点击游戏事件按钮指定绑定，再点 **保存并应用**。再次点击已选的事件可恢复默认选择逻辑。保存仅影响后续事件，仍需启用游戏输出。工作台直接保存的修改立即可用，从其他进程写入的变动约每 0.6 秒检查一次。发现损坏文件时插件保留上一次有效数据，并记录错误。
 4. 手动绑定优先，其次使用已修改的对应游戏模板，最后使用原游戏事件的动态生成逻辑。受伤有轻伤、20 HP 和 45 HP 三档模板，绑定“受伤”会统一覆盖三档。修改或绑定死亡模板会优先于随机死亡选项。随机死亡使用本地预设的最新版本，两段合计超出 300 秒时只使用第一段。自定义波形按事件有效强度等比缩放，保留各采样点的频率和零值。
 
-同一 Windows 用户下，插件与自研服务共用 `%LOCALAPPDATA%/StickFightDG/waves.json`，可用 `DGLAB_WAVE_FILE` 指定完整路径。远端 External 不会自动同步文件，插件将本地编译好的帧直接发送给服务。多个编辑窗口并发保存时会检查版本，出现冲突请导出副本再刷新。每个文件最多 128 个自定义或覆盖条目，最大 4 MiB。界面使用[官方波形说明](https://www.dungeon-lab.cn/instructions-cn.html)的 1–3 个小节、完整脉冲元和四种渐变，另支持逐点频率。旧版 .pulse 仅作为兼容输入。16 个历史预设转换出的 693 帧与官方 SDK 的同名条目完全一致，未公开的其他滑条档位与倍速仍按兼容方式处理。高低频平衡仍由 App 管理。
+插件波形库默认位于 `%LOCALAPPDATA%/StickFightDG/waves.json`。Bundled 模式会把该文件的绝对路径传给子进程。独立启动的自研服务使用自己的 `%LOCALAPPDATA%/simple-custom-dg-lab-server/waves.json`，不会自行读取插件目录。需要共用时，为两个进程设置指向同一文件的 `DGLAB_WAVE_FILE`。External 不会自动同步文件，插件将本地编译好的帧直接发送给服务。
+
+多个编辑窗口并发保存时会检查版本，出现冲突请导出副本再刷新。每个文件最多 128 个自定义或覆盖条目，最大 4 MiB。界面使用[官方波形说明](https://www.dungeon-lab.cn/instructions-cn.html)的 1–3 个小节、完整脉冲元和四种渐变，另支持逐点频率。旧版 .pulse 仅作为兼容输入。16 个历史预设转换出的 693 帧与官方 SDK 的同名条目完全一致，未公开的其他滑条档位与倍速仍按兼容方式处理。高低频平衡仍由 App 管理。
 
 ## 模式
 
@@ -58,7 +64,7 @@ F10 面板按连接、事件、测试与记录分为三个页签，支持中英�
 
 ## 构建与验证
 
-仓库内包含编译好的两份服务资源。使用 .NET SDK 执行 `dotnet restore` 和 `dotnet build -c Release -t:Rebuild`，单文件输出到 `bin/Release/net35/stick.plugins.dglab.dll`。如需重建官方程序，先按 [official/README.md](official/README.md) 操作。自研服务由 [v2.0.0 的 build.ps1](https://github.com/Kruziikloksu/simple-custom-dg-lab-server/blob/v2.0.0/build.ps1) 生成，更新 `deps/dg-lab-server/simple-custom-dg-lab-server.exe` 后重建 DLL。同时将自研仓库的 `src/editor/index.html`、`src/editor/defaults.json` 同步至 `deps/dg-lab-server/`。其中 64 个官方条目共 1,653 帧，均已与 dglab-kit 1.0.8 比对。
+仓库内包含编译好的两份服务资源。使用 .NET SDK 执行 `dotnet restore` 和 `dotnet build -c Release -t:Rebuild`，单文件输出到 `bin/Release/net35/stick.plugins.dglab.dll`。如需重建官方程序，先按 [official/README.md](official/README.md) 操作。自研服务由 [v2.0.0 的 build.ps1](https://github.com/Kruziikloksu/simple-custom-dg-lab-server/blob/v2.0.0/build.ps1) 生成，更新 `deps/dg-lab-server/simple-custom-dg-lab-server.exe` 后重建 DLL。同时将自研仓库的 `src/editor/index.html`、`src/editor/defaults.json` 同步至 `deps/dg-lab-server/`。同步的是独立工作台和设备库，游戏模板由插件自己的配置提供。64 个官方条目共 1,653 帧，均已与 dglab-kit 1.0.8 比对。
 
 Windows 下安装 Python 3.11+ 和 websockets 15+ 后运行 `python tests/smoke.py`。测试用独立宿主加载成品 DLL 和模拟 App，覆盖三种本地模式的两套协议、状态增量、任务清理、重连、退出和子进程回收。测试也覆盖工作台访问、覆盖保存、冲突检测、校验与热加载。可以另行检查事件规则与游戏程序集挂钩。
 

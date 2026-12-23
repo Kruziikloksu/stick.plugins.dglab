@@ -133,7 +133,7 @@ namespace StickPluginsDgLab
             }
         }
 
-        internal static void Validate(JObject lib, JObject defaults)
+        internal static void Validate(JObject lib, JObject defaults, HashSet<string> eventKeys)
         {
             Fields(lib," version revision items sources bindings ");
             Number(lib["version"],1,1);
@@ -150,7 +150,10 @@ namespace StickPluginsDgLab
             }
             foreach (var b in ((JObject)lib["bindings"]).Properties())
             {
-                Check(Regex.IsMatch(b.Name,@"\A(Damage|Death|Melee|Shoot|Jump|Blocked|Parried|Throw|Pickup|Kill)(?:\.[AB])?\z"));
+                string key = b.Name;
+                if (key.EndsWith(".A", StringComparison.Ordinal) || key.EndsWith(".B", StringComparison.Ordinal))
+                    key = key.Substring(0, key.Length-2);
+                Check(eventKeys.Contains(key));
                 Check(b.Value.Type==JTokenType.String &&
                     (defaults[(string)b.Value]!=null || items[(string)b.Value]!=null));
             }

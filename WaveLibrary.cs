@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
@@ -22,6 +23,19 @@ namespace StickPluginsDgLab
         int PresetCount { get; }
     }
 
+    internal static class WavePaths
+    {
+        internal static string LibraryFile()
+        {
+            string path = Environment.GetEnvironmentVariable("DGLAB_WAVE_FILE");
+            if (string.IsNullOrEmpty(path))
+                path = Path.Combine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "StickFightDG"), "waves.json");
+            // The child service runs from a versioned directory, so pass an absolute path.
+            return Path.GetFullPath(path);
+        }
+    }
+
     internal sealed class WaveLibrary : IWaveLibrary
     {
         private const int MaxBytes = 4194304;
@@ -29,6 +43,8 @@ namespace StickPluginsDgLab
         private readonly string path;
         private readonly object sync = new object();
         private readonly JObject defaults, sources;
+        private readonly JArray projects = new JArray();
+        private readonly HashSet<string> eventKeys = new HashSet<string>(StringComparer.Ordinal);
         private volatile JObject snapshot = Empty();
         private DateTime? stamp;
         private int checking;
@@ -48,14 +64,23 @@ namespace StickPluginsDgLab
 
         internal WaveLibrary()
         {
-            path = Environment.GetEnvironmentVariable("DGLAB_WAVE_FILE");
-            if (string.IsNullOrEmpty(path))
-                path = Path.Combine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "StickFightDG"), "waves.json");
-            path = Path.GetFullPath(path);
+            path = WavePaths.LibraryFile();
             var builtins = JObject.Parse(Resource("wave-defaults.json"));
             defaults = (JObject)builtins["items"];
             sources = (JObject)builtins["sources"];
+            var config = JObject.Parse(Resource("wave-projects.json"));
+            if ((int)config["version"] != 1) throw new IOException("Unsupported project configuration");
+            foreach (JObject project in (JArray)config["projects"])
+            {
+                var events = (JObject)project["events"] ?? new JObject();
+                foreach (var item in events.Properties())
+                    if (!eventKeys.Add(item.Name)) throw new IOException("Duplicate event");
+                foreach (var item in ((JObject)project["items"] ?? new JObject()).Properties())
+                    defaults.Add(item.Name, item.Value);
+                foreach (var item in ((JObject)project["sources"] ?? new JObject()).Properties())
+                    sources.Add(item.Name, item.Value);
+                projects.Add(new JObject { ["id"] = project["id"], ["name"] = project["name"], ["events"] = events });
+            }
         }
 
         public string[] Resolve(string name, string fallback, int strength)
@@ -96,7 +121,7 @@ namespace StickPluginsDgLab
                 reader.MaxDepth = 16;
                 var lib = JObject.Load(reader, new JsonLoadSettings {DuplicatePropertyNameHandling=DuplicatePropertyNameHandling.Error});
                 if (reader.Read()) throw new IOException();
-                WaveCodec.Validate(lib,defaults);
+                WaveCodec.Validate(lib,defaults,eventKeys);
                 return lib;
             }
         }
@@ -223,6 +248,7 @@ namespace StickPluginsDgLab
                         {
                             Refresh();
                             body="{\"service\":false,\"base\":"+defaults.ToString(Formatting.None)+
+                                ",\"projects\":"+projects.ToString(Formatting.None)+
                                 ",\"sources\":"+sources.ToString(Formatting.None)+
                                 ",\"library\":"+snapshot.ToString(Formatting.None)+"}";
                         }

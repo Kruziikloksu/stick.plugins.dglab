@@ -103,6 +103,14 @@ namespace StickPluginsDgLab
                 if (!File.Exists(config)) Extract("config.toml", config);
                 if(!string.IsNullOrEmpty(host))
                     options.EnvironmentVariables["DGLAB_PAIR_HOST"]=DirectLink.ResolveHost(host);
+                string projectHash;
+                using (var input = Assets.Open("wave-projects.json")) projectHash = Digest(input);
+                string projects = Path.Combine(dir, "projects-" + projectHash.Substring(0, 16) + ".json");
+                if (!File.Exists(projects)) Extract("wave-projects.json", projects);
+                using (var file = File.OpenRead(projects))
+                    if (Digest(file) != projectHash) throw new IOException("Invalid project configuration");
+                options.EnvironmentVariables["DGLAB_WAVE_PROJECTS"] = projects;
+                options.EnvironmentVariables["DGLAB_WAVE_FILE"] = WavePaths.LibraryFile();
                 options.EnvironmentVariables["DGLAB_CONFIG"] = config;
                 options.EnvironmentVariables["DGLAB_PORT"] = port.ToString();
             }

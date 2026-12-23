@@ -486,6 +486,13 @@ def editor():
                 assert request(auth=False) == 403
                 initial = request()
                 assert len(initial["base"]) == 76 and read() == "-"
+                project = initial["projects"][0]
+                assert project["name"] == "Stick Fight" and project["id"] == "game"
+                assert (
+                    len(project["events"]) == 10
+                    and project["events"]["Shoot"] == "射击"
+                )
+                assert sum(k.startswith("game-") for k in initial["base"]) == 12
                 data = initial["library"]
                 data["items"] = initial["base"]
                 data["sources"] = initial["sources"]

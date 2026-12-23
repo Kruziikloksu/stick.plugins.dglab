@@ -61,6 +61,7 @@
     <EmbeddedResource Include="deps/dg-lab-server/config.toml" LogicalName="config.toml" />
     <Compile Remove="tests/**/*.cs;deps/**/*.cs" />
     <EmbeddedResource Include="deps/dg-lab-server/index.html" LogicalName="wave-editor.html" />
+    <EmbeddedResource Include="wave-projects.json" LogicalName="wave-projects.json" />
     <EmbeddedResource Include="deps/dg-lab-server/defaults.json" LogicalName="wave-defaults.json" />
     <EmbeddedResource Include="THIRD_PARTY_NOTICES.txt" LogicalName="THIRD_PARTY_NOTICES.txt" />
   </ItemGroup>

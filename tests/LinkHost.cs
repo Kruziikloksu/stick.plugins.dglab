@@ -72,6 +72,20 @@ class LinkHost
         if (args.Length >= 4)
         {
             var relay = New("ManagedRelay", args[3], port, args[2], host, args.Length == 5);
+            if (args.Length == 4)
+            {
+                var options=relay.GetType().GetField("options",All).GetValue(relay);
+                var env=options.GetType().GetProperty("EnvironmentVariables").GetValue(options,null);
+                var file=(string)env.GetType().GetProperty("Item").GetValue(env,new object[]{"DGLAB_WAVE_FILE"});
+                var project=(string)env.GetType().GetProperty("Item").GetValue(env,new object[]{"DGLAB_WAVE_PROJECTS"});
+                if (!File.Exists(project) || !File.ReadAllText(project).Contains("game-Shoot"))
+                    throw new Exception("Missing project configuration");
+                using (var waves=(IDisposable)New("WaveLibrary"))
+                {
+                    if (!Path.IsPathRooted(file) || file!=Get(waves,"path"))
+                        throw new Exception("Bundled service must share the Mod's absolute library path");
+                }
+            }
             Call(relay, "Start");
             link = New("HttpLink", "http://127.0.0.1:" + Get(relay,"ApiPort"), args[2], relay);
         }
