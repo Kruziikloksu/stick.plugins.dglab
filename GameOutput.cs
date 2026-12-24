@@ -107,15 +107,28 @@ namespace StickPluginsDgLab
                 if (Time.unscaledTime < nextShot) return;
                 nextShot = Time.unscaledTime + 0.1f;
             }
-            // Keep random presets in sync unless the user bound different waves to A and B.
-            int[] pair = null;
-            if (kind==Trigger.Death && randomDeathPresetConfig.Value)
+            string[] framesA, framesB;
+            if (kind == Trigger.Death && randomDeathPresetConfig.Value)
             {
-                int count = info.Single || info.DeviceType=="OVC_1" ? 20 : waves.PresetCount;
-                pair=new[]{random.Next(count),random.Next(count)};
+                int device = DeathDevice;
+                var pool = PoolFor(device);
+                var draw = pool.Draw(random, deathCounts[device].Value);
+                framesA = pool.Render(draw, true, a);
+                framesB = pool.Render(draw, false, b);
+                if (framesA == null && framesB == null)
+                {
+                    latestEvent = Tr("死亡候选库为空，已跳过", "Death pool empty, skipped");
+                    return;
+                }
+                if (draw.Count > 0 && draw.Count < deathCounts[device].Value &&
+                    ((a > 0 && pool.FixedA == null) || (b > 0 && pool.FixedB == null)))
+                    AddLog(Tr("死亡波形达到时长限制，实际段数 ", "Death duration capped, segments: ") + draw.Count);
             }
-            var framesA=Frames(kind,input,localDamage,a,".A",pair);
-            var framesB=Frames(kind,input,localDamage,b,".B",pair);
+            else
+            {
+                framesA = Frames(kind, input, localDamage, a, ".A");
+                framesB = Frames(kind, input, localDamage, b, ".B");
+            }
             if (!test) effect.Count++;
             latestEvent = (test ? "Test / " : "") + effect.Label + "    A " + Describe(framesA,a) + "    B " + Describe(framesB,b);
             QueuePulse(framesA,framesB,kind == Trigger.Death || kind == Trigger.Parried || clearBeforePulseConfig.Value);
@@ -126,7 +139,7 @@ namespace StickPluginsDgLab
             return frames==null ? "-" : scale+"% "+frames.Length*100+" ms";
         }
 
-        private string[] Frames(Trigger kind,float input,bool localDamage,int s,string channel,int[] pair)
+        private string[] Frames(Trigger kind,float input,bool localDamage,int s,string channel)
         {
             if (s==0) return null;
             string original = "game-" + kind;
@@ -139,7 +152,7 @@ namespace StickPluginsDgLab
                     frames = input >= 45 || localDamage ? WaveBurst(s, 112, 2) :
                         input >= 20 ? WaveBurst(s, 92, 2) : WaveBurst(s, 68, 1);
                     break;
-                case Trigger.Death: frames = pair!=null ? RandomPresetPair(s,pair) : WaveDeath(s); break;
+                case Trigger.Death: frames = WaveDeath(s); break;
                 case Trigger.Shoot: frames = WaveShot(s); break;
                 case Trigger.Melee: frames = WaveSwing(s); break;
                 case Trigger.Jump: frames = WaveRise(s); break;
@@ -151,19 +164,6 @@ namespace StickPluginsDgLab
                 default: return null;
             }
             return frames;
-        }
-
-        private string[] RandomPresetPair(int strength,int[] pair)
-        {
-            string prefix = info.Single ? "panther-" : info.DeviceType=="OVC_1" ? "ovc-" : "preset-";
-            var frames = new List<string>();
-            foreach(int index in pair)
-            {
-                var next = waves.Preset(prefix,index,strength);
-                if (frames.Count + next.Length > 3000) break;
-                frames.AddRange(next);
-            }
-            return frames.ToArray();
         }
     }
 }

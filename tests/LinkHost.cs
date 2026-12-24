@@ -58,6 +58,19 @@ class LinkHost
                 string read;
                 while ((read=Console.ReadLine())!=null && read.StartsWith("read"))
                 {
+                    if (read.StartsWith("readDeath "))
+                    {
+                        // Do not refresh here. Saving through the editor must invalidate the picker itself.
+                        var pool=Call(library,"Death","preset-",read.Substring(10));
+                        var draw=Call(pool,"Draw",new Random(42),3);
+                        var a=(string[])Call(pool,"Render",draw,true,50);
+                        var b=(string[])Call(pool,"Render",draw,false,100);
+                        var groups=(Array)pool.GetType().GetField("Groups",All).GetValue(pool);
+                        var users=(System.Collections.IList)groups.GetValue(1);
+                        string label=users.Count==0?"-":Get(users[0],"English");
+                        Console.WriteLine(label+" "+(a==null?"-":a.Length+":"+a[0])+" "+(b==null?"-":b.Length+":"+b[0]));
+                        continue;
+                    }
                     Call(library,"Refresh");
                     var wave=(string[])Call(library,"Resolve",read=="read" ? "Shoot.A":"Shoot.B","game-Shoot",50);
                     Console.WriteLine(wave==null ? "-" : wave[0]);

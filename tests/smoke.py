@@ -483,6 +483,12 @@ def editor():
                     proc.stdin.flush()
                     return proc.stdout.readline().strip()
 
+                def death(selection="user-cafe"):
+                    proc.stdin.write("readDeath " + selection + "\n")
+                    proc.stdin.flush()
+                    return proc.stdout.readline().strip()
+
+                assert death() == "- - -"
                 assert request(auth=False) == 403
                 initial = request()
                 assert len(initial["base"]) == 76 and read() == "-"
@@ -521,8 +527,33 @@ def editor():
                 proc.stdin.write("readB\n")
                 proc.stdin.flush()
                 assert proc.stdout.readline().strip() == "0C0C0C0C292E322C"
+                # A modified game template takes priority until restored.
+                assert death().startswith("Silence ") and "0A0F1064" not in death()
+                sdk = request()["library"]
+                del sdk["items"]["game-Death"]
+                sdk["sources"].pop("game-Death", None)
+                sdk["items"]["user-cafe"]["label"]["en"] = "Renamed"
+                sdk["items"]["user-cafe"]["raw"] = ["0A0F106464503C28"]
+                sdk = request(sdk)
+                assert death() == "Renamed 3:0A0F106432281E14 3:0A0F106464503C28"
+                assert death("ovc-0,panther-1") == "Renamed - -"
+                assert death("game-Jump").split()[1].endswith(":0C0C0C0C292E322C")
+                sdk["bindings"]["Death.A"] = "game-Jump"
+                sdk = request(sdk)
+                assert death().split()[1].endswith(":0C0C0C0C292E322C")
+                assert death().endswith(" 3:0A0F106464503C28")
+                del sdk["bindings"]["Death.A"]
+                sdk["items"]["user-cafe"]["raw"] *= 1200
+                sdk = request(sdk)
+                assert death().startswith("Renamed 2400:")
                 sdk["items"]["user-cafe"]["raw"] = ["FFFFFFFFFFFFFFFF"]
                 assert request(sdk) == 422
+                assert death().startswith("Renamed 2400:")
+                del sdk["items"]["user-cafe"]
+                del sdk["bindings"]["Shoot.A"]
+                assert isinstance(request(sdk), dict)
+                assert death() == "- - -"
+                print("Death picker refresh, bindings, scaling and duration cap OK", flush=True)
                 print(
                     "Editor read / write / reload / conflict / all defaults OK",
                     flush=True,

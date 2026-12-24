@@ -31,9 +31,33 @@ class MonoCheck
             using(var waves=(IDisposable)Activator.CreateInstance(library,true)){
                 Console.WriteLine("WaveLibrary created");
                 library.GetMethod("Refresh",All).Invoke(waves,null);
-                int count=(int)library.GetProperty("PresetCount",All).GetValue(waves,null);
-                if(count!=24) throw new Exception("Expected 24 Coyote presets");
-                Console.WriteLine("Presets: "+count);
+                foreach (string prefix in new[]{"preset-","ovc-","panther-"}){
+                    var pool=library.GetMethod("Death",All).Invoke(waves,new object[]{prefix,"official"});
+                    int count=(int)pool.GetType().GetProperty("Count",All).GetValue(pool,null);
+                    if(count!=(prefix=="preset-"?24:20)) throw new Exception("Wrong preset count for "+prefix);
+                    var draw=pool.GetType().GetMethod("Draw",All).Invoke(pool,new object[]{new Random(1),2});
+                    var frames=(string[])pool.GetType().GetMethod("Render",All).Invoke(pool,new object[]{draw,true,50});
+                    if(frames.Length==0) throw new Exception("No death frames");
+                    var change=pool.GetType().GetMethod("Change",All);
+                    var groups=(Array)pool.GetType().GetField("Groups",All).GetValue(pool);
+                    var presets=(System.Collections.IList)groups.GetValue(0);
+                    var games=(System.Collections.IList)groups.GetValue(2);
+                    if(games.Count!=12 || presets.Count!=count) throw new Exception("Missing wave groups");
+                    var rest=(string)change.Invoke(pool,new object[]{0,presets[0],false});
+                    if(rest.Split(',').Length!=count-1) throw new Exception("Uncheck one preset");
+                    var empty=(string)change.Invoke(pool,new object[]{0,null,false});
+                    if(empty!="") throw new Exception("Clear preset group");
+                    var mixed=(string)change.Invoke(pool,new object[]{2,games[0],true});
+                    var updated=library.GetMethod("Death",All).Invoke(waves,new object[]{prefix,mixed});
+                    if((int)pool.GetType().GetProperty("Count",All).GetValue(updated,null)!=count+1)
+                        throw new Exception("Mixed pool lost presets");
+                    var gameOnly=(string)change.Invoke(updated,new object[]{0,null,false});
+                    if(gameOnly.IndexOf("game-")!=0 || gameOnly.Contains(",")) throw new Exception("Clear across groups");
+                    var restored=library.GetMethod("Death",All).Invoke(waves,new object[]{prefix,"official"});
+                    if((int)pool.GetType().GetProperty("Count",All).GetValue(restored,null)!=count)
+                        throw new Exception("Reset pool");
+                    Console.WriteLine(prefix+" presets: "+count+"; mixed selections, clear and reset OK");
+                }
                 Console.WriteLine("QR bytes: "+((byte[])assets.GetMethod("Qr",All).Invoke(null,new object[]{"test"})).Length);
             }
             Console.WriteLine("Assembly types: "+dll.GetTypes().Length);

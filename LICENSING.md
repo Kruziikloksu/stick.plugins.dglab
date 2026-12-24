@@ -6,7 +6,7 @@ Copyright © 2025–2026 Kruziikloksu
 
 | 组件 | 许可及对应源码 |
 | --- | --- |
-| 游戏插件 | [v0.2.4 源码与测试](https://git.monblog.top/Stick_Mods/stick.plugins.dglab/src/tag/v0.2.4)，AGPL-3.0。按 README 的构建步骤生成 DLL |
+| 游戏插件 | [v0.2.5 源码与测试](https://git.monblog.top/Stick_Mods/stick.plugins.dglab/src/tag/v0.2.5)，AGPL-3.0。按 README 的构建步骤生成 DLL |
 | 官方中转、SDK 及本项目适配层 | [官方 WebSocket 服务端](https://github.com/dungeonlab-open/dglab-websocket-server/tree/12a5e8fc5840cd9c344358e1c90b21a6fbdc4f36)、[dglab-kit 1.0.8](https://www.npmjs.com/package/dglab-kit/v/1.0.8) 和 [bridge.ts](official/bridge.ts) 使用 [GPL-3.0](official/upstream/LICENSE)。上游服务文件原样保留，适配代码及依赖锁定见 [官方组件说明](official/README.md) |
 | 自研中转、编辑器和波形库 | [simple-custom-dg-lab-server v2.0.0](https://github.com/Kruziikloksu/simple-custom-dg-lab-server/tree/v2.0.0)，[GPL-3.0](https://github.com/Kruziikloksu/simple-custom-dg-lab-server/blob/v2.0.0/LICENSING.md)。保留旧版 MIT 版权声明。SDK 预设重新分组并保留原始标签和帧数据 |
 | 其他依赖 | [Json.NET、QRCoder 和 eventemitter3 等声明](THIRD_PARTY_NOTICES.txt)，[Bun 及其依赖](official/BUN-LICENSE.md)。编译使用的游戏、Unity、BepInEx 等引用库不因本项目而获得新的授权 |

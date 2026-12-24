@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace StickPluginsDgLab
 {
-    [BepInPlugin("stick.plugins.dglab", "Stick Fight DG-LAB", "0.2.4")]
+    [BepInPlugin("stick.plugins.dglab", "Stick Fight DG-LAB", "0.2.5")]
     public sealed partial class Plugin : BaseUnityPlugin
     {
         internal static Plugin Instance { get; private set; }
@@ -78,7 +78,7 @@ namespace StickPluginsDgLab
             this.maxStrengthConfig = Config.Bind("Safety", "MaxStrength", 1, "V3 manual A strength target. Pulse wave strength stays in the protocol's 0-100 range.");
             maxStrengthB = Config.Bind("Safety", "MaxStrengthB", maxStrengthConfig.Value, "V3 manual B strength target.");
             this.clearBeforePulseConfig = Config.Bind("Safety", "ClearBeforePulse", false, "Send clear to the target channel immediately before each pulse.");
-            this.randomDeathPresetConfig = Config.Bind("Events", "RandomDeathPreset", true, "Choose two random built-in waves for death events, otherwise use the original wave.");
+            BindDeathSettings();
             selectedPlayer = Config.Bind("Events", "Player", 0, new ConfigDescription("0 = all local players, 1-4 = only this local player slot", new AcceptableValueRange<int>(0,4)));
             BindEvents();
             ConfigurePanel();

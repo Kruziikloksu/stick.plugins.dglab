@@ -19,8 +19,7 @@ namespace StickPluginsDgLab
         string Open();
         string Summary();
         string[] Resolve(string name, string fallback, int strength);
-        string[] Preset(string prefix, int index, int strength);
-        int PresetCount { get; }
+        DeathPool Death(string prefix, string selection);
     }
 
     internal static class WavePaths
@@ -83,28 +82,57 @@ namespace StickPluginsDgLab
             }
         }
 
+        private static string BoundId(JObject lib, string name, string fallback)
+        {
+            return (string)lib["bindings"][name] ?? (string)lib["bindings"][name.Split('.')[0]]
+                ?? (lib["items"][fallback] == null ? null : fallback);
+        }
+
         public string[] Resolve(string name, string fallback, int strength)
         {
             JObject lib = snapshot;
-            string binding = (string)lib["bindings"][name] ?? (string)lib["bindings"][name.Split('.')[0]];
-            var wave = binding != null ? (lib["items"][binding] ?? defaults[binding]) : lib["items"][fallback];
-            return wave == null ? null : WaveCodec.Scale((JArray)wave["raw"],strength);
+            var id = BoundId(lib, name, fallback);
+            if (id == null) return null;
+            return WaveCodec.Scale((JArray)(lib["items"][id] ?? defaults[id])["raw"], strength);
         }
 
-        public string[] Preset(string prefix, int index, int strength)
+        private DeathWave Choice(JObject lib, string id)
         {
-            string id = prefix + index;
-            return WaveCodec.Scale((JArray)(snapshot["items"][id] ?? defaults[id])["raw"],strength);
+            if (id == null) return null;
+            var wave = lib["items"][id] ?? defaults[id];
+            var raw = (JArray)wave["raw"];
+            return new DeathWave(id, (string)wave["label"]["cn"], (string)wave["label"]["en"],
+                raw.Count, strength => WaveCodec.Scale(raw, strength));
         }
 
-        public int PresetCount
+        private IEnumerable<DeathWave> Choices(JObject lib, string prefix)
         {
-            get
+            foreach (var p in defaults.Properties())
+                if (p.Name.StartsWith(prefix, StringComparison.Ordinal) || p.Name.StartsWith("game-", StringComparison.Ordinal))
+                    yield return Choice(lib, p.Name);
+            foreach (var p in ((JObject)lib["items"]).Properties())
+                if (defaults[p.Name] == null) yield return Choice(lib, p.Name);
+        }
+
+        // Both callers run on Unity's main thread. Editor saves and background reloads
+        // publish a new snapshot, even when the revision string on disk was reused.
+        private JObject cachedSnapshot;
+        private string cachedPrefix, cachedSelection;
+        private DeathPool cachedPool;
+
+        public DeathPool Death(string prefix, string selection)
+        {
+            var lib = snapshot;
+            if (!ReferenceEquals(cachedSnapshot, lib) || prefix != cachedPrefix || selection != cachedSelection)
             {
-                int count = 0;
-                while (defaults["preset-"+count] != null) count++;
-                return count;
+                cachedPool = new DeathPool(Choices(lib, prefix), selection,
+                    Choice(lib, BoundId(lib, "Death.A", "game-Death")),
+                    Choice(lib, BoundId(lib, "Death.B", "game-Death")));
+                cachedPrefix = prefix;
+                cachedSelection = selection;
+                cachedSnapshot = lib;
             }
+            return cachedPool;
         }
 
         public string Summary()

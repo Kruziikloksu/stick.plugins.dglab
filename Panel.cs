@@ -424,7 +424,7 @@ namespace StickPluginsDgLab
             GUILayout.EndHorizontal();
             Level(Tr("总倍率","Master"),intensityScaleConfig);
             Toggle(clearBeforePulseConfig,Tr("新波形替换同通道的已有波形","Replace previous pulse"));
-            Toggle(randomDeathPresetConfig,Tr("死亡时随机播放两段预设","Two random death presets"));
+            DrawDeathSettings();
             GUILayout.Label(Tr("每个事件可独立开关 A / B。波形在工作台分配。","Toggle A / B per event. Assign waves in the editor."),section);
             foreach(var effect in orderedEffects)
             {

@@ -4,7 +4,7 @@
     <TargetFramework>net35</TargetFramework>
     <AssemblyName>stick.plugins.dglab</AssemblyName>
     <Product>Stick Fight DG-LAB</Product>
-    <Version>0.2.4</Version>
+    <Version>0.2.5</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <LangVersion>7.3</LangVersion>
     <Authors>Kruziikloksu</Authors>
